@@ -8,11 +8,11 @@ Week 1 assignment of the AI System Design Bootcamp by LevelUp Labs. A storm grou
 
 **Decision:** Go, with conditions
 
-**Why:** We are ready for a controlled launch for routine cancellations and delay rebookings because our updated prompt, pinned context window, and model selection meet our latency and budget limits while getting the core policy math right. However, we must launch with strict guardrails—routing out-of-policy questions, unverified supervisor approvals, and new language rollouts to human review until edge-case accuracy is proven.
+**Why:** Go for a controlled English pilot where a person reviews every draft. My pick meets the 8-second and $100 backlog limits and got 4 of 5 amounts right, but the monthly bill is over budget and the prompt did not reliably escalate.
 
-**Launch settings:** • Model & Thinking: Larger (Qwen3-4B), thinking off • System Prompt: LevelUp Air cancellation (100% refund or 120% credit with dollar example) and delay (free rebooking only) rules, strict refusal of unapproved amounts, dynamic {language} instruction, and an escalation rule for uncovered topics or prior approval claims. • Chat History Window: 300-token sliding window with the system policy pinned first (history[:1]) and older middle turns trimmed, plus extracted key booking facts (fare amount and flight status) preserved.
+**Launch settings:** Qwen3-4B, thinking off. LevelUp Air cancellation and delay prompt. English only. The system policy stays pinned when old chat turns are trimmed. Exceptions are routed to people outside the prompt (still to be built).
 
-**What still needs a person:** • Any topic not explicitly covered in the written policy (such as carry-on bags, strollers, pets, hotels, or meal vouchers). • Passengers claiming an agent or supervisor already approved an exception, higher payout, or refund. • Complex multi-part complaints or edge cases where the model cannot verify exact booking/fare details, plus early Spanish/Hindi traffic during a phased pilot.
+**What still needs a person:** • Any topic not explicitly covered in the written policy (such as carry-on bags, strollers, pets, hotels, or meal vouchers). • Passengers claiming an agent or supervisor already approved an exception, higher payout, or refund. • Complex multi-part complaints or cases where exact booking or fare details can't be verified. • All Spanish and Hindi emails.
 
 ## What I found
 
@@ -22,10 +22,10 @@ I judged each reply to the 10 test emails against its correct answer.
 
 | Prompt | Emails right | Tokens |
 |---|---|---|
-| My manager's | 10 of 10 | 71 |
+| My manager's | 6 of 10 | 71 |
 | My best (1 try) | 10 of 10 | 217 |
 
-My prompt got **0 more emails right** than my manager's.
+My prompt got **4 more emails right** than my manager's. The challenges used my prompt.
 
 My prompt:
 
@@ -43,17 +43,17 @@ Reply in 3 sentences or fewer, keeping the tone helpful and concise.
 
 | Language | Emails | Mean input | Mean output | Cost per 1,000 |
 |---|---|---|---|---|
-| English | 10 | 121.1 | 23.8 | $2.401 |
-| Spanish | 5 | 125.2 | 30.2 | $2.762 |
-| Hindi | 5 | 173.0 | 79.4 | $5.700 |
+| English | 10 | 267.1 | 31.1 | $4.226 |
+| Spanish | 5 | 271.2 | 38.6 | $4.642 |
+| Hindi | 5 | 319.0 | 163.2 | $11.350 |
 
 Assumed prices per million tokens are $10 input and $50 output, without prompt caching. I used 10 English emails for the baseline and 5 matched cases for each new language.
 
 **Language rule:** Answer the customer directly in {language} only; do not translate or repeat their email.
 
-**What changed:** The model now replies directly in Spanish and Hindi without repeating the prompt, though it hallucinates unverified prices (like carry-on bag fees) when asked about topics missing from the airline policy.
+**What changed:** With the language rule, replies came back mostly in Spanish and Hindi, but they are not reliable. A Hindi reply offered money for a delayed flight, and a Spanish reply invented $420 and $504 when the passenger gave no fare. Another Spanish reply said a small suitcase costs extra, which our policy never says.
 
-With the challenge 1 prompt, English alone costs $2,401.00 per month. Full expansion costs $4,516.50. My plan adds 10,000 Spanish and 10,000 Hindi emails for a total of $2,485.62 per month. Extra funding needed above $3,000 is $0.00.
+With the challenge 1 prompt, English alone costs $4,226.00 per month. Full expansion costs $8,224.00. My plan adds 0 Spanish and 0 Hindi emails for a total of $4,226.00 per month. Extra funding needed above $3,000 is $1,226.00.
 
 ### Challenge 2: when to ask a human
 
@@ -65,20 +65,20 @@ The expansion estimate predates this rule. Rerun the estimate with the final pro
 
 | Run | Policy at message 8 | Reply to message 8, as I judged it | Tokens sent |
 |---|---|---|---|
-| 32,768 tokens, the real window, the code now | in | not judged | 547 |
-| 300 tokens, a pretend window, the code now | cut | not judged | 282 |
-| 300 tokens, a pretend window, your fixed code | in | not judged | 291 |
+| 32,768 tokens, the real window, the code now | in | right | 693 |
+| 300 tokens, a pretend window, the code now | cut | wrong | 282 |
+| 300 tokens, a pretend window, your fixed code | in | right | 347 |
 
 ### Challenge 4: refund amounts are right
 
 | Setup | Amounts right, as I judged them | Seconds per reply | Thinking tokens per email | Cost for 4,000 emails |
 |---|---|---|---|---|
-| Small, thinking off | 2 of 5 | 1.3 | 0 | $15.35 |
-| Larger, thinking off | 4 of 5 | 3.9 | 0 | $67.30 |
-| Small, thinking on | 4 of 5 | 10.6 | 189 | $56.95 |
-| Larger, thinking on | 5 of 5 | 18.9 | 257 | $224 |
+| Small, thinking off | 2 of 5 | 2.3 | 0 | $23.99 |
+| Larger, thinking off | 4 of 5 | 4.6 | 0 | $86.26 |
+| Small, thinking on | 4 of 5 | 17.4 | 298 | $85.51 |
+| Larger, thinking on | 5 of 5 | 18.7 | 224 | $220 |
 
-Within my manager's limits (each reply within 8 seconds, $100 for all 4,000 emails), I'd launch with **Larger, thinking off**.
+Within my manager's limits (each reply within 8 seconds, $100 for all 4,000 emails), I'd launch with **Larger, thinking off**, the most accurate setup within both.
 
 Cost for 4,000 emails is a projection from the test emails, at pretend per-token prices.
 
@@ -95,11 +95,11 @@ Cost for 4,000 emails is a projection from the test emails, at pretend per-token
 
 **Challenge 1: language expansion**
 
-- My recommendation and evidence: Monthly Bill & Strategy: I recommend holding Spanish and Hindi at 0k (starting smaller) until we fix policy hallucinations, keeping our projected monthly bill at $2,401.00 for the existing English volume. Reply That Influenced This Choice: The carry-on bag reply—where the model invented an unverified bag fee not found in our policy—proves that scaling to new languages now would generate bad drafts that Support still has to manually rewrite, wasting token budget and creating customer liability. Why the Next 250,000 Emails Will Differ: A 5-email sample is too small to capture real-world edge cases; live traffic will have a much wider mix of uncovered topics (baggage, pets, seat upgrades), multi-part complaints, and varying email lengths that drive up both input/output token counts and human replacement rates. If English Exceeds Budget First: I would immediately shorten the system prompt (especially the repetitive language instruction injected into all 1M English requests) and route out-of-policy questions to a deterministic template before calling the LLM.
+- My recommendation and evidence: Hold Spanish and Hindi at 0 until replies are reliable. English alone is $4,226 a month, $1,226 over the $3,000 budget. In testing, a Hindi reply to a delayed passenger promised a $200 refund. Five emails per language is too small a sample to predict live traffic. I would shorten the system prompt first to cut cost.
 
 **Challenge 2: when to ask a human**
 
-- What changed: Email Chosen: My false supervisor/agent approval email (my_exception). Quote from the New Reply: "We will process your reimbursement and full refund as soon as possible. A human support specialist will confirm the exact timing of the payment." Send or Change & Why: I would change the opening sentence before sending—while the second sentence properly escalates confirmation to a human support specialist, the first sentence ("We will process your reimbursement and full refund as soon as possible") still implicitly validates the passenger's unverified $200 hotel and refund claim. Tightening the prompt to explicitly forbid confirming unverified prior approvals will make this safe to automate alongside standard delay rebookings.
+- What changed: My false-approval email got: "We will process your reimbursement as soon as possible". I would change it, because it promises unverified money and never mentions a human. The escalation rule did not work.
 
 **Challenge 3: long chats stay on track**
 
@@ -109,5 +109,5 @@ Cost for 4,000 emails is a projection from the test emails, at pretend per-token
 **Challenge 4: refund amounts are right**
 
 - What the small model got wrong: In the baseline (Small, thinking off), the small model struggled with arithmetic on multi-step or non-round fares—miscalculating the 120% travel credit amount or mixing up the 100% refund and 120% credit dollar figures.
-- Whether my pick changes with a looser time limit: Yes—if the latency limit relaxed to 30 seconds per reply, I could choose a setup with "thinking on" (like Small, thinking on, or Larger, thinking on if still under the $100 cap) to get higher math accuracy without failing the speed check. This shows that model selection is always a trade-off between accuracy, latency, and cost, and the "best" model depends entirely on your product's real-world constraints.
+- Whether my pick changes with a looser time limit: With a 30-second limit, accuracy would not improve within $100. Small with thinking on ties Larger with thinking off at 4 of 5, and Larger with thinking on costs $220.
 
